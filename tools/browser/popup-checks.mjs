@@ -31,7 +31,7 @@ const base = `http://127.0.0.1:${server.address().port}`;
 
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'tabdaddy-checks-'));
 const browser = await launch({ profile, extensions: true });
-const id = await browser.installExtension(REPO);
+const id = await browser.installExtension(arg('ext') || REPO);
 const sw = await (await browser.waitForTarget((t) => t.type() === 'service_worker' && t.url().includes(id))).worker();
 
 async function openTabs(urls) {
