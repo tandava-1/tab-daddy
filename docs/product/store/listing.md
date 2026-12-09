@@ -89,8 +89,10 @@ Privacy policy URL: https://tandava-1.github.io/tab-daddy/
 
 1. Push to GitHub and confirm the privacy policy at the URL above is the
    "works entirely on your computer" version (the repo is already renamed).
-2. Developer Dashboard -> Tab Daddy (was Tab Tidy) -> **Package** -> upload
-   `tab-daddy-2.0.0.zip`.
+2. Build the zip with `npm run package` (checks version, files, permissions and
+   network calls; see `tools/package.mjs`), then Developer Dashboard -> Tab Daddy
+   (was Tab Tidy) -> **Package** -> upload `tab-daddy-<version>.zip`. After
+   submitting, update `submitted.json`. Per-release notes: `2.0.1.md`.
 3. **Store listing**: new name, descriptions, screenshots.
 4. **Privacy practices**: single purpose, the four justifications above, remote code
    = no, data disclosure (nothing), new privacy policy URL.
