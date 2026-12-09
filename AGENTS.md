@@ -72,3 +72,6 @@ real reader on live pages (`--save=` to capture). `drive.mjs` loads the
 extension, opens real tabs, can create user groups (`--groups=`), screenshot
 (`--shot=`) and apply (`--apply`). `--granted` runs a temp copy with site access
 required, because Puppeteer can't click Chrome's permission prompt.
+`popup-checks.mjs [--shots=<dir>]` checks popup edge cases offline (pages from
+a local server): duplicate titles, checkbox labels, dark-mode contrast, stale
+tabs, the all-grouped state. Exits non-zero on a failure.
