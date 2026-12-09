@@ -1,4 +1,4 @@
-import { planGroups, findDuplicates } from './lib/analyze.js';
+import { planGroups, findDuplicates, displayTitle, stillOpen } from './lib/analyze.js';
 import { readPages, hasPageAccess, requestPageAccess } from './lib/read.js';
 import { isGroupable } from './lib/tabs.js';
 
@@ -30,6 +30,7 @@ const state = {
   additions: [],       // ungrouped tabs headed for the user's existing groups
   groups: [],          // planned new groups
   unmatched: [],       // a lone tab that fits nowhere, too few for "Everything else"
+  counts: { groupable: 0, ungrouped: 0 },
   selectedGroups: new Set(),
   dupSets: [],
   dupsElsewhere: 0,    // duplicates in other windows while scope is "This window"
@@ -114,7 +115,7 @@ async function refresh() {
   if (run !== state.run) return;
 
   state.readIds = new Set(pages.keys());
-  ({ additions: state.additions, groups: state.groups, unmatched: state.unmatched } = planGroups(tabs, pages, existing));
+  ({ additions: state.additions, groups: state.groups, unmatched: state.unmatched, counts: state.counts } = planGroups(tabs, pages, existing));
   // Additions and content groups are confident enough to pre-select; the
   // catch-all is a judgement call the user opts into.
   state.selectedGroups = new Set([
@@ -164,6 +165,8 @@ function card({ checked, color, title, count, editableTitle, onToggle, onRename,
   const box = document.createElement('input');
   box.type = 'checkbox';
   box.checked = checked;
+  // Without a label a screen reader announces only "checkbox".
+  box.setAttribute('aria-label', `Select ${title}`);
   box.addEventListener('click', (e) => e.stopPropagation());
   box.addEventListener('change', () => onToggle(box.checked));
   head.append(box);
@@ -181,11 +184,18 @@ function card({ checked, color, title, count, editableTitle, onToggle, onRename,
   if (editableTitle) {
     name.contentEditable = 'true';
     name.spellcheck = false;
+    name.setAttribute('role', 'textbox');
+    name.setAttribute('aria-label', 'Group name');
     name.addEventListener('click', (e) => e.stopPropagation());
     name.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); name.blur(); }
     });
-    name.addEventListener('blur', () => onRename(name.textContent.trim() || title));
+    name.addEventListener('blur', () => {
+      // A blank name falls back to the suggested one; show that, not an empty box.
+      const value = name.textContent.trim() || title;
+      name.textContent = value;
+      onRename(value);
+    });
   }
   head.append(name);
 
@@ -254,7 +264,11 @@ function renderGroups() {
 
   if (!additions.length && !groups.length) {
     el.groupsSummary.textContent = '';
-    el.groupsList.append(emptyState('Nothing to group', 'No two open tabs are about the same thing right now.'));
+    const { groupable, ungrouped } = state.counts;
+    el.groupsList.append(
+      groupable && !ungrouped
+        ? emptyState('Everything is grouped', 'Every tab here is already in a group.')
+        : emptyState('Nothing to group', 'No two open tabs are about the same thing right now.'));
     updateFooter();
     return;
   }
@@ -323,7 +337,7 @@ function renderDuplicates() {
     const wrap = card({
       checked: set.duplicates.every((t) => state.selectedDupTabs.has(t.id)),
       color: null,
-      title: set.keep.title || set.url,
+      title: displayTitle(set),
       count: `${set.duplicates.length + 1} copies`,
       editableTitle: false,
       onToggle: (on) => {
@@ -380,12 +394,17 @@ async function focusTab(tab) {
 
 async function applyGroups() {
   let grouped = 0;
+  // Tabs closed since the last refresh would make chrome.tabs.group reject the lot.
+  const open = await chrome.tabs.query({});
+  const live = (tabs) => stillOpen(tabs.map((t) => t.id), open);
 
   // Into the user's own groups: add tabs, never touch the name or colour.
   for (const addition of state.additions.filter((a) => state.selectedGroups.has(a.key))) {
     try {
-      await chrome.tabs.group({ tabIds: addition.tabs.map((t) => t.id), groupId: addition.groupId });
-      grouped += addition.tabs.length;
+      const tabIds = live(addition.tabs);
+      if (!tabIds.length) continue;
+      await chrome.tabs.group({ tabIds, groupId: addition.groupId });
+      grouped += tabIds.length;
     } catch (err) {
       console.error('Failed to add to group', addition.name, err);
     }
@@ -396,7 +415,8 @@ async function applyGroups() {
   for (const group of selected) {
     // chrome.tabs.group only accepts tabs from a single window, so split first.
     const byWindow = new Map();
-    for (const tab of group.tabs) {
+    const keep = new Set(live(group.tabs));
+    for (const tab of group.tabs.filter((t) => keep.has(t.id))) {
       if (!byWindow.has(tab.windowId)) byWindow.set(tab.windowId, []);
       byWindow.get(tab.windowId).push(tab.id);
     }
@@ -424,8 +444,9 @@ async function applyGroups() {
 }
 
 async function closeDuplicates() {
-  const ids = [...state.selectedDupTabs];
-  if (!ids.length) return;
+  // Tabs closed since the last refresh would make chrome.tabs.remove reject the lot.
+  const ids = stillOpen([...state.selectedDupTabs], await chrome.tabs.query({}));
+  if (!ids.length) { await refresh(); return; }
 
   // Remember where each tab was, so "Reopen" can put it back in place. Only in
   // this popup's memory: the privacy policy promises nothing is written to disk.
