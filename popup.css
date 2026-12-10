@@ -7,6 +7,8 @@
   --accent: #4f46e5;
   --accent-text: #ffffff;
   --danger: #d92d20;
+  --danger-text: #ffffff;
+  --keep: #1a7f37;
   --hover: #f0f1f4;
 }
 
@@ -20,6 +22,9 @@
     --accent: #7c74f5;
     --accent-text: #10111a;
     --danger: #f2635c;
+    /* White on this red is 3.1:1; dark text is 6:1, as with --accent-text. */
+    --danger-text: #10111a;
+    --keep: #3fb950;
     --hover: #2b2e34;
   }
 }
@@ -91,7 +96,7 @@ header {
 
 .pill {
   background: var(--danger);
-  color: #fff;
+  color: var(--danger-text);
   border-radius: 999px;
   font-size: 11px;
   font-weight: 650;
@@ -236,7 +241,7 @@ header {
   flex: none;
 }
 
-.tag.keep { color: #1a7f37; border-color: #1a7f3755; }
+.tag.keep { color: var(--keep); border-color: color-mix(in srgb, var(--keep) 35%, transparent); }
 .dup-url {
   font-size: 11px;
   color: var(--text-dim);
@@ -280,6 +285,6 @@ footer {
 .btn:disabled { opacity: 0.45; cursor: default; }
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .btn.primary:hover:not(:disabled) { filter: brightness(1.08); }
-.btn.danger { background: var(--danger); border-color: var(--danger); color: #fff; }
+.btn.danger { background: var(--danger); border-color: var(--danger); color: var(--danger-text); }
 .btn.danger:hover:not(:disabled) { filter: brightness(1.08); }
 .btn.ghost { background: none; }

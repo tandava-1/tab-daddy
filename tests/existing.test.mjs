@@ -82,3 +82,12 @@ test('real pages: a broad "Research" group with the mortgage article takes NerdW
   const r = plan(tabs, R.pages, [G(1, 'Research')]);
   assert.deepEqual(added(r, 1), [R.by('nerdwallet').id]);
 });
+
+test('counts tell "everything is already grouped" apart from "nothing alike"', () => {
+  const a = F.tab('https://a.example/one', 'One', { groupId: 7 });
+  const b = F.tab('https://b.example/two', 'Two', { groupId: 7 });
+  const pinned = F.tab('https://c.example/', 'Pinned', { pinned: true });
+  const { groups, additions, counts } = plan([a, b, pinned], new Map(), [{ id: 7, windowId: 1, title: 'Mine', color: 'blue' }]);
+  assert.equal(groups.length + additions.length, 0);
+  assert.deepEqual(counts, { groupable: 2, ungrouped: 0 });
+});

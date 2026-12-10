@@ -84,7 +84,7 @@ test('group keys are unique and new groups get distinct colours', () => {
 });
 
 test('empty input gives nothing', () => {
-  assert.deepEqual(plan([], new Map()), { additions: [], groups: [], unmatched: [] });
+  assert.deepEqual(plan([], new Map()), { additions: [], groups: [], unmatched: [], counts: { groupable: 0, ungrouped: 0 } });
 });
 
 test('word names never pair words the pages do not put together', () => {

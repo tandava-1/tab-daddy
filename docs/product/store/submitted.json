@@ -1,0 +1,6 @@
+{
+  "version": "2.0.0",
+  "submitted": "2026-10-15",
+  "commit": "3c82ec1",
+  "note": "Last package uploaded to the Chrome Web Store. Update this after each submission; tools/package.mjs refuses to build a version that is not higher."
+}

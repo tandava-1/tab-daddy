@@ -40,8 +40,8 @@ permission justifications and release steps are in
 
 ## Constraints worth knowing before editing
 
-- `chrome.tabs.group()` accepts tabs from **one window only** — `popup.js:applyGroups`
-  splits by `windowId` before calling it.
+- `chrome.tabs.group()` accepts tabs from **one window only** — `popup.js:applyGroups` uses `lib/analyze.js:splitByWindow`, which
+  splits by `windowId` before calling it (tested in `tests/windows.test.mjs`).
 - Tab group colors are fixed by the API: `grey|blue|red|yellow|green|pink|purple|cyan|orange`.
 - Popup is 400px wide, `max-height: 600px` (Chrome's ceiling). Both list panels are
   **empty in `popup.html`** — every card and row is built in `popup.js`.
@@ -54,8 +54,13 @@ permission justifications and release steps are in
   store rejects an upload whose version is not higher than what is live. This is
   the step that catches everyone out.
 - The store zip holds only `manifest.json`, `background.js`, `popup.*`, `lib/`
-  and `icons/` — never `tests/`, `tools/`, `docs/` or `index.html`. Build it into
-  `docs/product/store/`; `*.zip` is gitignored.
+  and `icons/` — never `tests/`, `tools/`, `docs/` or `index.html`. Build it with
+  `npm run package` (`tools/package.mjs`): it writes `docs/product/store/tab-daddy-<version>.zip`
+  (`*.zip` is gitignored) only after checking the version is higher than
+  `docs/product/store/submitted.json`, every import resolves inside the zip,
+  permissions match the list above and no shipped file makes a network call.
+  `npm run package:check` checks without building. Update `submitted.json`
+  after each upload. It never uploads.
 
 ## Testing
 
@@ -72,3 +77,7 @@ real reader on live pages (`--save=` to capture). `drive.mjs` loads the
 extension, opens real tabs, can create user groups (`--groups=`), screenshot
 (`--shot=`) and apply (`--apply`). `--granted` runs a temp copy with site access
 required, because Puppeteer can't click Chrome's permission prompt.
+`popup-checks.mjs [--shots=<dir>] [--ext=<dir>]` checks popup edge cases offline (pages from
+a local server): duplicate titles, checkbox labels, dark-mode contrast, stale
+tabs, the all-grouped state. Exits non-zero on a failure. `--ext=` points it at
+an unzipped store package, to check exactly what will be uploaded.
