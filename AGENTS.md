@@ -40,8 +40,8 @@ permission justifications and release steps are in
 
 ## Constraints worth knowing before editing
 
-- `chrome.tabs.group()` accepts tabs from **one window only** — `popup.js:applyGroups`
-  splits by `windowId` before calling it.
+- `chrome.tabs.group()` accepts tabs from **one window only** — `popup.js:applyGroups` uses `lib/analyze.js:splitByWindow`, which
+  splits by `windowId` before calling it (tested in `tests/windows.test.mjs`).
 - Tab group colors are fixed by the API: `grey|blue|red|yellow|green|pink|purple|cyan|orange`.
 - Popup is 400px wide, `max-height: 600px` (Chrome's ceiling). Both list panels are
   **empty in `popup.html`** — every card and row is built in `popup.js`.

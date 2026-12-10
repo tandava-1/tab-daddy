@@ -1,4 +1,4 @@
-import { planGroups, findDuplicates, displayTitle, stillOpen } from './lib/analyze.js';
+import { planGroups, findDuplicates, displayTitle, stillOpen, splitByWindow } from './lib/analyze.js';
 import { readPages, hasPageAccess, requestPageAccess } from './lib/read.js';
 import { isGroupable } from './lib/tabs.js';
 
@@ -414,14 +414,7 @@ async function applyGroups() {
 
   for (const group of selected) {
     // chrome.tabs.group only accepts tabs from a single window, so split first.
-    const byWindow = new Map();
-    const keep = new Set(live(group.tabs));
-    for (const tab of group.tabs.filter((t) => keep.has(t.id))) {
-      if (!byWindow.has(tab.windowId)) byWindow.set(tab.windowId, []);
-      byWindow.get(tab.windowId).push(tab.id);
-    }
-
-    for (const [windowId, tabIds] of byWindow) {
+    for (const [windowId, tabIds] of splitByWindow(group.tabs, new Set(live(group.tabs)))) {
       try {
         // Fold into an existing group of the same name rather than making a second one.
         // If that group is one the user already had, its colour stays theirs.
